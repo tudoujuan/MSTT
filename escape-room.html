@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>密室逃脱 - 逃出神秘房间</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            width: 1000px;
+            height: 700px;
+            background: #f5f0e6;
+            border: 15px solid #8b7355;
+            border-radius: 10px;
+            box-shadow: 
+                0 0 50px rgba(0, 0, 0, 0.8),
+                inset 0 0 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .title {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 28px;
+            color: #3d2914;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            font-weight: bold;
+            letter-spacing: 8px;
+        }
+
+        .room {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .wall {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60%;
+            background: linear-gradient(180deg, #d4c4a8 0%, #c9b896 50%, #bfa97d 100%);
+            border-bottom: 5px solid #8b7355;
+        }
+
+        .wall::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                repeating-linear-gradient(90deg, transparent, transparent 100px, rgba(139, 115, 85, 0.1) 100px, rgba(139, 115, 85, 0.1) 101px);
+            pointer-events: none;
+        }
+
+        .floor {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 40%;
+            background: linear-gradient(180deg, #a08060 0%, #8b6914 100%);
+        }
+
+        .floor-pattern {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(61, 43, 20, 0.3) 80px, rgba(61, 43, 20, 0.3) 81px),
+                repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(61, 43, 20, 0.2) 40px, rgba(61, 43, 20, 0.2) 41px);
+        }
+
+        .interactive-item {
+            position: absolute;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .interactive-item:hover {
+            filter: brightness(1.2);
+            transform: scale(1.02);
+        }
+
+        .interactive-item.clicked {
+            animation: click-pulse 0.3s ease;
+        }
+
+        @keyframes click-pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.95); }
+            100% { transform: scale(1); }
+        }
+
+        .door {
+            position: absolute;
+            right: 80px;
+            top: 100px;
+            width: 120px;
+            height: 280px;
+            background: linear-gradient(180deg, #5d4037 0%, #3e2723 100%);
+            border: 8px solid #2d1b0e;
+            border-radius: 5px 5px 0 0;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .door::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            bottom: 50px;
+            border: 3px solid #4a3527;
+            border-radius: 3px;
+        }
+
+        .door-handle {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 15px;
+            height: 25px;
+            background: linear-gradient(180deg, #ffd700 0%, #daa520 100%);
+            border-radius: 3px;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+        }
+
+        .door-lock {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            margin-top: 35px;
+            width: 30px;
+            height: 20px;
+            background: linear-gradient(180deg, #888 0%, #555 100%);
+            border: 2px solid #333;
+            border-radius: 2px;
+        }
+
+        .door-lock::before {
+            content: '';
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 14px;
+            border: 4px solid #555;
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+        }
+
+        .table {
+            position: absolute;
+            left: 100px;
+            bottom: 120px;
+            width: 250px;
+            height: 20px;
+            background: linear-gradient(180deg, #8b6914 0%, #6b4423 100%);
+            border-radius: 5px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .table-leg-left {
+            position: absolute;
+            left: 20px;
+            bottom: 40px;
+            width: 15px;
+            height: 80px;
+            background: linear-gradient(90deg, #6b4423 0%, #5d3a1a 100%);
+        }
+
+        .table-leg-right {
+            position: absolute;
+            right: 20px;
+            bottom: 40px;
+            width: 15px;
+            height: 80px;
+            background: linear-gradient(90deg, #6b4423 0%, #5d3a1a 100%);
+        }
+
+        .bookshelf {
+            position: absolute;
+            left: 50%;
+            top: 120px;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 250px;
+            background: linear-gradient(180deg, #5d4037 0%, #3e2723 100%);
+            border: 5px solid #2d1b0e;
+            border-radius: 5px;
+        }
+
+        .shelf {
+            position: absolute;
+            left: 5px;
+            right: 5px;
+            height: 8px;
+            background: linear-gradient(180deg, #795548 0%, #5d4037 100%);
+        }
+
+        .shelf-1 { top: 80px; }
+        .shelf-2 { top: 160px; }
+
+        .book {
+            position: absolute;
+            width: 25px;
+            height: 60px;
+            border-radius: 2px;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .book-1 { left: 15px; top: 15px; background: linear-gradient(90deg, #c62828 0%, #b71c1c 100%); }
+        .book-2 { left: 45px; top: 15px; background: linear-gradient(90deg, #1565c0 0%, #0d47a1 100%); }
+        .book-3 { left: 75px; top: 15px; background: linear-gradient(90deg, #2e7d32 0%, #1b5e20 100%); }
+        .book-4 { left: 105px; top: 15px; background: linear-gradient(90deg, #f9a825 0%, #f57f17 100%); }
+        .book-5 { left: 135px; top: 15px; background: linear-gradient(90deg, #6a1b9a 0%, #4a148c 100%); }
+
+        .book-bottom-1 { left: 20px; top: 170px; background: linear-gradient(90deg, #e65100 0%, #bf360c 100%); }
+        .book-bottom-2 { left: 50px; top: 170px; background: linear-gradient(90deg, #00695c 0%, #004d40 100%); }
+        .book-bottom-3 { left: 80px; top: 170px; background: linear-gradient(90deg, #880e4f 0%, #6a1b9a 100%); }
+
+        .drawer {
+            position: absolute;
+            left: 120px;
+            bottom: 80px;
+            width: 180px;
+            height: 100px;
+            background: linear-gradient(180deg, #6b4423 0%, #4a2c15 100%);
+            border: 4px solid #2d1b0e;
+            border-radius: 5px;
+        }
+
+        .drawer-handle {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 10px;
+            background: linear-gradient(180deg, #ffd700 0%, #daa520 100%);
+            border-radius: 3px;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+        }
+
+        .drawer-lock {
+            position: absolute;
+            left: 50%;
+            top: 25%;
+            transform: translateX(-50%);
+            width: 25px;
+            height: 18px;
+            background: linear-gradient(180deg, #888 0%, #555 100%);
+            border: 2px solid #333;
+            border-radius: 2px;
+        }
+
+        .drawer-lock::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            height: 12px;
+            border: 3px solid #555;
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .picture-frame {
+            position: absolute;
+            left: 80px;
+            top: 100px;
+            width: 180px;
+            height: 140px;
+            background: linear-gradient(180deg, #8b6914 0%, #6b4423 100%);
+            border: 12px solid #4a2c15;
+            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .picture-content {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #f0e6d2 0%, #d4c4a8 50%, #c9b896 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .picture-content::before {
+            content: '';
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 60px;
+            background: radial-gradient(circle, #ffd700 0%, #daa520 100%);
+            border-radius: 50%;
+            opacity: 0.8;
+        }
+
+        .window {
+            position: absolute;
+            left: 420px;
+            top: 80px;
+            width: 150px;
+            height: 180px;
+            background: linear-gradient(180deg, #2c3e50 0%, #1a252f 100%);
+            border: 10px solid #5d4037;
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8);
+        }
+
+        .window-cross {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 8px;
+            height: 100%;
+            background: #5d4037;
+        }
+
+        .window-cross::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 150px;
+            height: 8px;
+            background: #5d4037;
+        }
+
+        .plant {
+            position: absolute;
+            right: 250px;
+            bottom: 120px;
+            width: 60px;
+            height: 100px;
+        }
+
+        .plant-pot {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 35px;
+            background: linear-gradient(180deg, #a0522d 0%, #8b4513 100%);
+            border-radius: 5px 5px 10px 10px;
+        }
+
+        .plant-leaves {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 70px;
+            background: radial-gradient(ellipse, #2e7d32 0%, #1b5e20 100%);
+            border-radius: 50% 50% 40% 40%;
+        }
+
+        .clock {
+            position: absolute;
+            left: 300px;
+            top: 90px;
+            width: 70px;
+            height: 70px;
+            background: radial-gradient(circle, #f5f0e6 0%, #d4c4a8 100%);
+            border: 6px solid #5d4037;
+            border-radius: 50%;
+            box-shadow: 3px 3px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .clock-hand {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform-origin: 50% 0;
+            background: #2d1b0e;
+            border-radius: 2px;
+        }
+
+        .clock-hour {
+            width: 4px;
+            height: 20px;
+            transform: translate(-50%, -100%) rotate(90deg);
+        }
+
+        .clock-minute {
+            width: 2px;
+            height: 28px;
+            transform: translate(-50%, -100%) rotate(180deg);
+        }
+
+        .clock-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 8px;
+            height: 8px;
+            background: #2d1b0e;
+            border-radius: 50%;
+        }
+
+        .inventory-bar {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            padding: 10px;
+            background: linear-gradient(180deg, rgba(93, 64, 55, 0.95) 0%, rgba(62, 39, 35, 0.95) 100%);
+            border: 5px solid #2d1b0e;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.7);
+        }
+
+        .inventory-slot {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(180deg, #f5f0e6 0%, #d4c4a8 100%);
+            border: 3px solid #8b7355;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .inventory-slot:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+        }
+
+        .inventory-slot.selected {
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.9);
+            border-color: #ffd700;
+        }
+
+        .inventory-slot .item-icon {
+            font-size: 32px;
+        }
+
+        .inventory-slot .item-name {
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            color: #f5f0e6;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .inventory-slot:hover .item-name {
+            opacity: 1;
+        }
+
+        .message-box {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 500px;
+            padding: 15px 25px;
+            background: linear-gradient(180deg, rgba(245, 240, 230, 0.98) 0%, rgba(212, 196, 168, 0.98) 100%);
+            border: 4px solid #8b7355;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.6);
+            z-index: 100;
+            display: none;
+        }
+
+        .message-box.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        .message-text {
+            font-size: 16px;
+            color: #3d2914;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .hint-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: linear-gradient(180deg, #ffd700 0%, #daa520 100%);
+            border: 3px solid #8b6914;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            color: #3d2914;
+            transition: all 0.3s ease;
+        }
+
+        .hint-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(180deg, #f5f0e6 0%, #d4c4a8 100%);
+            border: 8px solid #5d4037;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+            animation: scaleIn 0.5s ease;
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-title {
+            font-size: 36px;
+            color: #3d2914;
+            margin-bottom: 20px;
+            font-weight: bold;
+            letter-spacing: 5px;
+        }
+
+        .modal-text {
+            font-size: 18px;
+            color: #5d4037;
+            margin-bottom: 30px;
+            line-height: 1.8;
+        }
+
+        .modal-button {
+            padding: 15px 40px;
+            background: linear-gradient(180deg, #ffd700 0%, #daa520 100%);
+            border: 4px solid #8b6914;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            color: #3d2914;
+            transition: all 0.3s ease;
+        }
+
+        .modal-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+        }
+
+        .password-input {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(180deg, #f5f0e6 0%, #d4c4a8 100%);
+            border: 6px solid #5d4037;
+            border-radius: 10px;
+            padding: 30px;
+            z-index: 200;
+            display: none;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+        }
+
+        .password-input.show {
+            display: block;
+        }
+
+        .password-input h3 {
+            color: #3d2914;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .password-input input {
+            width: 150px;
+            padding: 10px;
+            font-size: 24px;
+            text-align: center;
+            border: 3px solid #8b7355;
+            border-radius: 5px;
+            background: #f5f0e6;
+            color: #3d2914;
+            letter-spacing: 5px;
+        }
+
+        .password-buttons {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .password-buttons button {
+            padding: 8px 20px;
+            background: linear-gradient(180deg, #ffd700 0%, #daa520 100%);
+            border: 2px solid #8b6914;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #3d2914;
+        }
+
+        .sparkle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ffd700;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: sparkle-anim 0.8s ease forwards;
+        }
+
+        @keyframes sparkle-anim {
+            0% { transform: scale(0) rotate(0deg); opacity: 1; }
+            50% { transform: scale(1.5) rotate(180deg); opacity: 0.8; }
+            100% { transform: scale(0) rotate(360deg); opacity: 0; }
+        }
+
+        .glow {
+            animation: glow-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes glow-pulse {
+            0%, 100% { box-shadow: 0 0 5px rgba(255, 215, 0, 0.3); }
+            50% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.6); }
+        }
+
+        .clue-found {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            z-index: 300;
+            animation: clue-pop 1.5s ease forwards;
+            pointer-events: none;
+        }
+
+        @keyframes clue-pop {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            30% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+            70% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+        }
+
+        .start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .start-screen h1 {
+            font-size: 64px;
+            color: #ffd700;
+            text-shadow: 0 0 30px rgba(255, 215, 0, 0.5), 4px 4px 8px rgba(0, 0, 0, 0.8);
+            margin-bottom: 30px;
+            letter-spacing: 15px;
+            animation: title-float 3s ease-in-out infinite;
+        }
+
+        @keyframes title-float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .start-screen p {
+            font-size: 18px;
+            color: #d4c4a8;
+            margin-bottom: 40px;
+            text-align: center;
+            line-height: 2;
+        }
+
+        .start-button {
+            padding: 20px 60px;
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(180deg, #ffd700 0%, #daa520 100%);
+            border: 5px solid #8b6914;
+            border-radius: 15px;
+            color: #3d2914;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 8px;
+        }
+
+        .start-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.8);
+        }
+
+        .progress-indicator {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 10px 15px;
+            background: linear-gradient(180deg, rgba(93, 64, 55, 0.9) 0%, rgba(62, 39, 35, 0.9) 100%);
+            border: 3px solid #8b7355;
+            border-radius: 8px;
+            color: #f5f0e6;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="start-screen" id="startScreen">
+        <h1>密室逃脱</h1>
+        <p>
+            你醒来发现自己被困在一间神秘的房间里<br>
+            门已经被锁住，唯一的出路是解开房间里的谜题<br>
+            仔细探索房间，收集道具，找到逃脱的方法！<br><br>
+            <strong>提示：用鼠标点击物品进行互动，收集到的物品会出现在底部物品栏</strong>
+        </p>
+        <button class="start-button" onclick="startGame()">开始游戏</button>
+    </div>
+
+    <div class="game-container" id="gameContainer" style="display: none;">
+        <div class="title">密室逃脱</div>
+        
+        <div class="progress-indicator" id="progressIndicator">
+            进度：0 / 5 谜题
+        </div>
+
+        <button class="hint-button" onclick="showHint()">获取提示</button>
+
+        <div class="room">
+            <div class="wall"></div>
+            <div class="floor">
+                <div class="floor-pattern"></div>
+            </div>
+
+            <div class="clock interactive-item" onclick="interactWithClock()">
+                <div class="clock-hand clock-hour"></div>
+                <div class="clock-hand clock-minute"></div>
+                <div class="clock-center"></div>
+            </div>
+
+            <div class="window interactive-item" onclick="interactWithWindow()"></div>
+
+            <div class="picture-frame interactive-item" id="pictureFrame" onclick="interactWithPicture()">
+                <div class="picture-content"></div>
+            </div>
+
+            <div class="bookshelf interactive-item" onclick="interactWithBookshelf()">
+                <div class="shelf shelf-1"></div>
+                <div class="shelf shelf-2"></div>
+                <div class="book book-1 interactive-item" onclick="interactWithBook(1, event)"></div>
+                <div class="book book-2 interactive-item" onclick="interactWithBook(2, event)"></div>
+                <div class="book book-3 interactive-item" onclick="interactWithBook(3, event)"></div>
+                <div class="book book-4 interactive-item" onclick="interactWithBook(4, event)"></div>
+                <div class="book book-5 interactive-item" onclick="interactWithBook(5, event)"></div>
+                <div class="book book-bottom-1 interactive-item" onclick="interactWithBook(6, event)"></div>
+                <div class="book book-bottom-2 interactive-item" onclick="interactWithBook(7, event)"></div>
+                <div class="book book-bottom-3 interactive-item" onclick="interactWithBook(8, event)"></div>
+            </div>
+
+            <div class="table">
+                <div class="table-leg-left"></div>
+                <div class="table-leg-right"></div>
+            </div>
+
+            <div class="drawer interactive-item" id="drawer" onclick="interactWithDrawer()">
+                <div class="drawer-handle"></div>
+                <div class="drawer-lock" id="drawerLock"></div>
+            </div>
+
+            <div class="door interactive-item" id="door" onclick="interactWithDoor()">
+                <div class="door-handle"></div>
+                <div class="door-lock" id="doorLock"></div>
+            </div>
+
+            <div class="plant interactive-item" onclick="interactWithPlant()">
+                <div class="plant-pot"></div>
+                <div class="plant-leaves"></div>
+            </div>
+        </div>
+
+        <div class="inventory-bar" id="inventoryBar">
+            <div class="inventory-slot" data-slot="0"></div>
+            <div class="inventory-slot" data-slot="1"></div>
+            <div class="inventory-slot" data-slot="2"></div>
+            <div class="inventory-slot" data-slot="3"></div>
+            <div class="inventory-slot" data-slot="4"></div>
+            <div class="inventory-slot" data-slot="5"></div>
+        </div>
+
+        <div class="message-box" id="messageBox">
+            <div class="message-text" id="messageText"></div>
+        </div>
+
+        <div class="password-input" id="passwordInput">
+            <h3>请输入密码</h3>
+            <input type="text" id="passwordField" maxlength="4" placeholder="0000">
+            <div class="password-buttons">
+                <button onclick="submitPassword()">确认</button>
+                <button onclick="closePasswordInput()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="winModal">
+        <div class="modal-content">
+            <div class="modal-title">🎉 恭喜逃脱！</div>
+            <div class="modal-text">
+                你成功解开了所有谜题，逃出了神秘房间！<br><br>
+                你展现了出色的观察力和逻辑推理能力。<br>
+                这个房间的秘密终于被你揭开了...
+            </div>
+            <button class="modal-button" onclick="restartGame()">再玩一次</button>
+        </div>
+    </div>
+
+    <script>
+        const gameState = {
+            inventory: [],
+            selectedItem: null,
+            puzzlesSolved: 0,
+            totalPuzzles: 5,
+            
+            items: {
+                key1: { id: 'key1', name: '小铜钥匙', icon: '🔑', found: false },
+                key2: { id: 'key2', name: '银色钥匙', icon: '🗝️', found: false },
+                note: { id: 'note', name: '神秘纸条', icon: '📜', found: false },
+                flashlight: { id: 'flashlight', name: '手电筒', icon: '🔦', found: false },
+                battery: { id: 'battery', name: '电池', icon: '🔋', found: false },
+                goldenKey: { id: 'goldenKey', name: '金色钥匙', icon: '✨', found: false }
+            },
+
+            flags: {
+                pictureMoved: false,
+                drawerOpened: false,
+                drawerUnlocked: false,
+                bookshelfSearched: false,
+                plantSearched: false,
+                clockExamined: false,
+                windowExamined: false,
+                flashlightWorking: false,
+                safeOpened: false,
+                doorUnlocked: false
+            },
+
+            currentPasswordTarget: null
+        };
+
+        const hints = [
+            '仔细观察墙上的画框，它似乎可以移动...',
+            '书架上的某本书里藏着重要的线索，一本一本地检查吧。',
+            '时钟显示的时间可能是某个密码的提示，记住数字 3 和 6。',
+            '抽屉需要一把钥匙才能打开，先找到小铜钥匙吧。',
+            '植物盆栽下面好像有什么东西，试着点击看看。',
+            '手电筒需要电池才能工作，找到电池后它们可以组合使用。',
+            '窗户外面太黑了，用手电筒照照看能发现什么。',
+            '密码是 3-6-4-2，这个数字组合能打开某个重要的锁。',
+            '银色钥匙可以打开门旁边的保险箱，里面有最终的钥匙。',
+            '金色钥匙是打开大门的最后一把钥匙！'
+        ];
+
+        let currentHintIndex = 0;
+
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'block';
+            showMessage('你环顾四周，这是一间布置简单的书房。门被牢牢锁住了，你需要找到逃出去的方法...', 5000);
+            updateProgress();
+        }
+
+        function showMessage(text, duration = 3000) {
+            const messageBox = document.getElementById('messageBox');
+            const messageText = document.getElementById('messageText');
+            
+            messageText.textContent = text;
+            messageBox.classList.add('show');
+            
+            setTimeout(() => {
+                messageBox.classList.remove('show');
+            }, duration);
+        }
+
+        function showClueEffect(text) {
+            const clue = document.createElement('div');
+            clue.className = 'clue-found';
+            clue.textContent = text;
+            document.body.appendChild(clue);
+            
+            setTimeout(() => {
+                clue.remove();
+            }, 1500);
+        }
+
+        function createSparkle(x, y) {
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    const sparkle = document.createElement('div');
+                    sparkle.className = 'sparkle';
+                    sparkle.style.left = (x + Math.random() * 40 - 20) + 'px';
+                    sparkle.style.top = (y + Math.random() * 40 - 20) + 'px';
+                    document.body.appendChild(sparkle);
+                    
+                    setTimeout(() => sparkle.remove(), 800);
+                }, i * 100);
+            }
+        }
+
+        function addToInventory(itemId) {
+            const item = gameState.items[itemId];
+            if (!item || item.found) return;
+            
+            item.found = true;
+            gameState.inventory.push(item);
+            renderInventory();
+            showClueEffect('获得物品！');
+            showMessage(`你获得了：${item.name}`, 2000);
+        }
+
+        function renderInventory() {
+            const slots = document.querySelectorAll('.inventory-slot');
+            
+            slots.forEach((slot, index) => {
+                const item = gameState.inventory[index];
+                if (item) {
+                    slot.innerHTML = `
+                        <span class="item-icon">${item.icon}</span>
+                        <span class="item-name">${item.name}</span>
+                    `;
+                    slot.onclick = () => selectItem(index);
+                    slot.dataset.itemId = item.id;
+                    
+                    if (gameState.selectedItem === index) {
+                        slot.classList.add('selected');
+                    } else {
+                        slot.classList.remove('selected');
+                    }
+                } else {
+                    slot.innerHTML = '';
+                    slot.classList.remove('selected');
+                    slot.onclick = null;
+                    slot.dataset.itemId = '';
+                }
+            });
+        }
+
+        function selectItem(index) {
+            const slots = document.querySelectorAll('.inventory-slot');
+            
+            if (gameState.selectedItem === index) {
+                gameState.selectedItem = null;
+                showMessage('取消选择物品', 1500);
+            } else {
+                gameState.selectedItem = index;
+                const item = gameState.inventory[index];
+                showMessage(`已选择：${item.name} - 点击场景中的物品来使用`, 2500);
+            }
+            
+            renderInventory();
+        }
+
+        function getSelectedItem() {
+            if (gameState.selectedItem === null) return null;
+            return gameState.inventory[gameState.selectedItem];
+        }
+
+        function useItem(itemId) {
+            const index = gameState.inventory.findIndex(item => item.id === itemId);
+            if (index > -1) {
+                gameState.inventory.splice(index, 1);
+                if (gameState.selectedItem === index) {
+                    gameState.selectedItem = null;
+                } else if (gameState.selectedItem > index) {
+                    gameState.selectedItem--;
+                }
+                renderInventory();
+            }
+        }
+
+        function interactWithPicture() {
+            const picture = document.getElementById('pictureFrame');
+            const rect = picture.getBoundingClientRect();
+            
+            if (!gameState.flags.pictureMoved) {
+                picture.style.transform = 'translateX(-30px)';
+                gameState.flags.pictureMoved = true;
+                showMessage('你轻轻推动画框，发现后面有一个小凹槽...', 3000);
+                
+                setTimeout(() => {
+                    if (!gameState.items.key1.found) {
+                        addToInventory('key1');
+                        createSparkle(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                        solvePuzzle();
+                    }
+                }, 500);
+            } else {
+                showMessage('画框已经被移动过了，后面没有其他东西了。', 2000);
+            }
+        }
+
+        function interactWithBook(bookNum, event) {
+            event.stopPropagation();
+            
+            if (bookNum === 3 && !gameState.items.note.found) {
+                showMessage('你翻开这本绿色封面的书，发现里面夹着一张纸条...', 3000);
+                setTimeout(() => {
+                    addToInventory('note');
+                    showMessage('纸条上写着："时钟指向的数字是关键 - 时针3，分针6。窗外的数字42会告诉你答案。"', 5000);
+                    solvePuzzle();
+                }, 500);
+            } else if (bookNum === 7 && !gameState.items.flashlight.found) {
+                showMessage('你抽出这本蓝绿色的书，发现书后面藏着一个手电筒！', 3000);
+                setTimeout(() => {
+                    addToInventory('flashlight');
+                }, 500);
+            } else {
+                const bookTitles = [
+                    '《古代密码学》', '《深海探险》', '《植物百科》', '《天文学入门》',
+                    '《神秘符号》', '《锁具原理》', '《机械工程》', '《历史故事》'
+                ];
+                showMessage(`你翻阅了${bookTitles[bookNum - 1]}，但没有发现什么特别的内容。`, 2000);
+            }
+        }
+
+        function interactWithBookshelf() {
+            showMessage('书架上摆满了各种书籍，也许某本书里藏着秘密...试着点击书本看看。', 3000);
+        }
+
+        function interactWithClock() {
+            gameState.flags.clockExamined = true;
+            showMessage('时钟显示的时间是 3:30。时针指向3，分针指向6。这两个数字似乎在哪里见过...', 4000);
+        }
+
+        function interactWithPlant() {
+            if (!gameState.flags.plantSearched) {
+                gameState.flags.plantSearched = true;
+                showMessage('你仔细检查植物盆栽，翻开花盆底部的托盘...', 2000);
+                setTimeout(() => {
+                    if (!gameState.items.battery.found) {
+                        addToInventory('battery');
+                        showMessage('托盘下面藏着一节电池！也许可以用在某个地方...', 3000);
+                    }
+                }, 500);
+            } else {
+                showMessage('盆栽已经检查过了，没有其他发现。', 2000);
+            }
+        }
+
+        function interactWithDrawer() {
+            const selectedItem = getSelectedItem();
+            
+            if (gameState.flags.drawerOpened) {
+                showMessage('抽屉已经空了。', 2000);
+                return;
+            }
+            
+            if (!gameState.flags.drawerUnlocked) {
+                if (selectedItem && selectedItem.id === 'key1') {
+                    useItem('key1');
+                    gameState.flags.drawerUnlocked = true;
+                    showMessage('小铜钥匙完美地插入了锁孔！咔嚓一声，抽屉的锁打开了。', 3000);
+                    document.getElementById('drawerLock').style.display = 'none';
+                    solvePuzzle();
+                } else {
+                    showMessage('抽屉被锁住了，需要一把钥匙才能打开。', 2500);
+                }
+            } else {
+                gameState.flags.drawerOpened = true;
+                showMessage('你拉开抽屉，里面有一把银色的钥匙和一张写着数字的纸条！', 3000);
+                setTimeout(() => {
+                    if (!gameState.items.key2.found) {
+                        addToInventory('key2');
+                        showMessage('纸条上写着："保险箱密码：时钟 + 窗外 = 3 6 4 2"', 4000);
+                    }
+                }, 500);
+            }
+        }
+
+        function interactWithWindow() {
+            const selectedItem = getSelectedItem();
+            
+            if (selectedItem && (selectedItem.id === 'flashlight' || gameState.flags.flashlightWorking)) {
+                if (!gameState.flags.flashlightWorking && selectedItem.id === 'flashlight') {
+                    const hasBattery = gameState.inventory.some(item => item.id === 'battery');
+                    if (hasBattery) {
+                        useItem('battery');
+                        gameState.flags.flashlightWorking = true;
+                        showMessage('你把电池装进手电筒，按下开关...亮了！', 2500);
+                        setTimeout(() => {
+                            showMessage('你用手电筒照向窗外，黑暗中隐约看到两个发光的数字：4 和 2', 4000);
+                            gameState.flags.windowExamined = true;
+                            solvePuzzle();
+                        }, 500);
+                    } else {
+                        showMessage('手电筒没有电池，无法点亮。需要找到电池才行。', 2500);
+                    }
+                } else if (gameState.flags.flashlightWorking) {
+                    if (!gameState.flags.windowExamined) {
+                        showMessage('你用手电筒照向窗外，黑暗中隐约看到两个发光的数字：4 和 2', 4000);
+                        gameState.flags.windowExamined = true;
+                        solvePuzzle();
+                    } else {
+                        showMessage('窗外只能看到数字 4 和 2，其他什么都没有了。', 2500);
+                    }
+                }
+            } else {
+                showMessage('窗户外面一片漆黑，什么都看不清。如果有光源的话...', 3000);
+            }
+        }
+
+        function interactWithDoor() {
+            const selectedItem = getSelectedItem();
+            
+            if (gameState.flags.doorUnlocked) {
+                winGame();
+                return;
+            }
+            
+            if (selectedItem && selectedItem.id === 'goldenKey') {
+                useItem('goldenKey');
+                gameState.flags.doorUnlocked = true;
+                document.getElementById('doorLock').style.display = 'none';
+                showMessage('金色钥匙完美地打开了门锁！门缓缓打开，一道光芒照进来...', 3000);
+                solvePuzzle();
+                setTimeout(() => {
+                    winGame();
+                }, 2000);
+            } else if (selectedItem && selectedItem.id === 'key2') {
+                showMessage('银色钥匙似乎不匹配门锁的大小。这把钥匙可能是开其他锁的。', 3000);
+            } else {
+                showMessage('大门被牢牢锁住了。锁孔看起来需要一把特殊的金色钥匙。', 3000);
+            }
+        }
+
+        function showHint() {
+            const hint = hints[currentHintIndex % hints.length];
+            showMessage(`💡 提示：${hint}`, 5000);
+            currentHintIndex++;
+        }
+
+        function solvePuzzle() {
+            gameState.puzzlesSolved++;
+            updateProgress();
+            
+            if (gameState.puzzlesSolved >= gameState.totalPuzzles) {
+                setTimeout(() => {
+                    if (!gameState.items.goldenKey.found) {
+                        showMessage('你似乎已经收集了所有线索...等等，银色钥匙是用来做什么的？', 4000);
+                        setTimeout(() => {
+                            addToInventory('goldenKey');
+                            showMessage('你用银色钥匙打开了门边隐藏的保险箱，里面有一把金色的钥匙！这一定是开门的钥匙！', 5000);
+                        }, 1000);
+                    }
+                }, 500);
+            }
+        }
+
+        function updateProgress() {
+            document.getElementById('progressIndicator').textContent = 
+                `进度：${gameState.puzzlesSolved} / ${gameState.totalPuzzles} 谜题`;
+        }
+
+        function winGame() {
+            document.getElementById('winModal').classList.add('show');
+        }
+
+        function restartGame() {
+            location.reload();
+        }
+
+        function openPasswordInput(target) {
+            gameState.currentPasswordTarget = target;
+            document.getElementById('passwordInput').classList.add('show');
+            document.getElementById('passwordField').value = '';
+            document.getElementById('passwordField').focus();
+        }
+
+        function closePasswordInput() {
+            document.getElementById('passwordInput').classList.remove('show');
+            gameState.currentPasswordTarget = null;
+        }
+
+        function submitPassword() {
+            const password = document.getElementById('passwordField').value;
+            
+            if (gameState.currentPasswordTarget === 'safe') {
+                if (password === '3642') {
+                    gameState.flags.safeOpened = true;
+                    closePasswordInput();
+                    showMessage('密码正确！保险箱打开了！', 2000);
+                    setTimeout(() => {
+                        addToInventory('goldenKey');
+                    }, 500);
+                } else {
+                    showMessage('密码错误，请再试一次。', 2000);
+                }
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('interactive-item')) {
+                e.target.classList.add('clicked');
+                setTimeout(() => {
+                    e.target.classList.remove('clicked');
+                }, 300);
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closePasswordInput();
+                gameState.selectedItem = null;
+                renderInventory();
+            }
+            if (e.key === 'Enter' && document.getElementById('passwordInput').classList.contains('show')) {
+                submitPassword();
+            }
+        });
+    </script>
+</body>
+</html>
